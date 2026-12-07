@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenSchoolComCtrls Technician</title>
+<style>
+:root{--bg:#f4f6fb;--panel:#fff;--text:#14213d;--muted:#5b6784;--accent:#6b46c1;--ok:#2f855a;--off:#a0aec0;--border:#dde3ee;font-size:clamp(16px,1.1vw + 12px,18px)}
+[data-theme=dark]{--bg:#0f1524;--panel:#182036;--text:#e8ecf7;--muted:#9aa6c4;--accent:#b794f4;--ok:#48bb78;--off:#5b6784;--border:#2a3454}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;padding:.6rem 1rem;background:var(--panel);border-bottom:1px solid var(--border)}
+.logo{width:2rem;height:2rem;border-radius:.5rem;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700}h1{font-size:1.05rem;margin:0;flex:1}h2{font-size:1rem;margin:0 0 .5rem}
+button,input{font:inherit;color:inherit}button{min-height:2.75rem;padding:.4rem .9rem;border:1px solid var(--border);border-radius:.6rem;background:var(--panel);cursor:pointer}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+input{min-height:2.75rem;padding:.4rem .7rem;border:1px solid var(--border);border-radius:.6rem;background:var(--bg)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{padding:1rem;max-width:90rem;margin:auto;display:grid;gap:1rem}.card{background:var(--panel);border:1px solid var(--border);border-radius:.8rem;padding:1rem;overflow-x:auto}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--border);padding:.4rem;text-align:left;font-size:.9rem;white-space:nowrap}tr.sel{background:var(--bg)}tr[data-id]{cursor:pointer}
+.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:var(--off)}.dot.on{background:var(--ok)}.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}.muted{color:var(--muted)}
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:.6rem 1rem;border-radius:.6rem;display:none}
+</style></head><body>
+<header><div class="logo" aria-hidden="true">T</div><h1>OpenSchoolComCtrls Technician<br><span class="muted" id="who"></span></h1><input id="filter" type="search" placeholder="Filter devices ( / )" aria-label="Filter devices"><button id="refresh">Refresh</button><button id="theme">Theme</button></header>
+<main>
+<section class="card"><h2>Devices <span class="muted" id="count"></span></h2><div id="devs"></div></section>
+<section class="card" id="detail" hidden><h2 id="dname"></h2><div class="row"><input id="grp" placeholder="Group name"><button id="setgrp" class="primary">Set group</button></div>
+  <div class="row"><input id="proc" placeholder="Process name to close (e.g. chrome)"><button id="closeapp">Close application</button></div>
+  <p class="muted">Closing an application shows a visible notice on the student device and is recorded in the audit log.</p>
+  <h2>Hardware</h2><pre id="hw"></pre><h2>Installed software <span class="muted" id="swcount"></span></h2><input id="swfilter" placeholder="Filter software"><div id="sw"></div></section>
+<section class="card"><h2>Audit log</h2><div id="audit"></div></section>
+</main><div id="toast" role="status"></div>
+<script>
+const token=new URLSearchParams(location.search).get('token')||'',$=id=>document.getElementById(id),H={'x-oscc-token':token};
+const rpc=(t,d={})=>fetch('/api/rpc',{method:'POST',headers:H,body:JSON.stringify({t,...d})}).then(r=>r.json());
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',3500)};
+const root=document.documentElement;root.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+$('theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';localStorage.theme=root.dataset.theme};
+let devices=[],sel=null,software=[];
+function renderDevices(){const q=$('filter').value.toLowerCase(),t=el('table'),h=el('tr');['','Name','Role','Group','Classroom','OS','CPU','Memory','Load'].forEach(x=>h.append(el('th',x)));t.append(h);
+  const list=devices.filter(d=>(d.name+(d.group||'')).toLowerCase().includes(q));$('count').textContent=`${devices.filter(d=>d.online).length} online / ${devices.length}`;
+  for(const d of list){const i=d.inventory||{},tr=el('tr');tr.dataset.id=d.id;if(sel===d.id)tr.className='sel';const c=el('td');c.append(el('span','','dot'+(d.online?' on':'')));tr.append(c);
+    [d.name,d.role,d.group||'',d.classroom||'',i.platform?`${i.platform} ${i.release||''}`:'',i.cpuModel?`${i.cpuCores}× ${i.cpuModel}`:'',i.memTotalMB?i.memTotalMB+' MB':'',d.metrics?d.metrics.load1:''].forEach(x=>tr.append(el('td',String(x))));
+    tr.onclick=()=>select(d.id);tr.tabIndex=0;tr.onkeydown=e=>{if(e.key==='Enter')select(d.id)};t.append(tr)}$('devs').textContent='';$('devs').append(t)}
+async function select(id){sel=id;const d=devices.find(x=>x.id===id);$('detail').hidden=false;$('dname').textContent=d.name+(d.online?' (online)':' (offline)');$('grp').value=d.group||'';$('hw').textContent=JSON.stringify(d.inventory||{},null,2);
+  const r=await rpc('device.software',{deviceId:id});software=r.software||[];renderSw();renderDevices()}
+function renderSw(){const q=$('swfilter').value.toLowerCase(),t=el('table');const l=software.filter(s=>s.name.toLowerCase().includes(q));$('swcount').textContent=`(${l.length}/${software.length})`;l.slice(0,500).forEach(s=>{const tr=el('tr');tr.append(el('td',s.name),el('td',s.version||''));t.append(tr)});$('sw').textContent='';$('sw').append(t)}
+$('swfilter').oninput=renderSw;$('filter').oninput=renderDevices;
+$('setgrp').onclick=async()=>{const r=await rpc('group.set',{deviceId:sel,group:$('grp').value});toast(r.t==='ok'?'Group updated':'Failed: '+r.error);load()};
+$('closeapp').onclick=async()=>{const p=$('proc').value.trim();if(!p||!confirm(`Close "${p}" on this device? The student will be notified.`))return;const r=await rpc('app.close',{deviceId:sel,name:p});toast(r.t==='ok'?'Request sent':'Failed: '+r.error);loadAudit()};
+async function loadAudit(){const r=await rpc('audit.list',{limit:100});const t=el('table');(r.entries||[]).forEach(e=>{const tr=el('tr');tr.append(el('td',new Date(e.ts).toLocaleString()),el('td',e.actor),el('td',e.action),el('td',e.detail||''));t.append(tr)});$('audit').textContent='';$('audit').append(t)}
+async function load(){const r=await rpc('list',{scope:'devices'});devices=r.devices||[];renderDevices();loadAudit()}
+$('refresh').onclick=load;addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='/'){e.preventDefault();$('filter').focus()}});
+(async()=>{const i=await fetch('/api/info',{headers:H}).then(r=>r.json());if(i.error){$('who').textContent='Unauthorized: open the URL printed by the technician app';return}$('who').textContent=`${i.user} @ ${i.hub}`;load();setInterval(load,10000)})();
+</script></body></html>

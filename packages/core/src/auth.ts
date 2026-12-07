@@ -3,14 +3,18 @@ import type { Database } from './db.ts';
 
 export type Role = 'admin' | 'tutor' | 'student' | 'technician';
 export type Permission =
-  | 'message.send' | 'students.view' | 'devices.view' | 'enroll.create' | 'users.manage' | 'audit.view' | 'help.request';
+  | 'message.send' | 'students.view' | 'devices.view' | 'devices.manage' | 'enroll.create' | 'users.manage' | 'audit.view'
+  | 'help.request' | 'quiz.manage' | 'quiz.answer' | 'reward.give' | 'reward.view' | 'journal.write' | 'journal.read.all'
+  | 'lesson.manage' | 'file.send' | 'file.submit' | 'policy.manage' | 'attendance.view' | 'wb.manage' | 'wb.draw';
 
+const TEACHER: Permission[] = ['message.send', 'students.view', 'enroll.create', 'quiz.manage', 'reward.give', 'reward.view', 'journal.read.all',
+  'lesson.manage', 'file.send', 'policy.manage', 'attendance.view', 'wb.manage', 'wb.draw'];
 /** Role-based permission matrix. Deny by default. */
 export const PERMISSIONS: Record<Role, readonly Permission[]> = {
-  admin: ['message.send', 'students.view', 'devices.view', 'enroll.create', 'users.manage', 'audit.view'],
-  tutor: ['message.send', 'students.view', 'enroll.create'],
-  technician: ['devices.view', 'audit.view'],
-  student: ['help.request'],
+  admin: [...TEACHER, 'devices.view', 'devices.manage', 'users.manage', 'audit.view'],
+  tutor: TEACHER,
+  technician: ['devices.view', 'devices.manage', 'audit.view'],
+  student: ['help.request', 'quiz.answer', 'reward.view', 'journal.write', 'file.submit', 'wb.draw'],
 };
 export const can = (role: Role, p: Permission) => PERMISSIONS[role].includes(p);
 

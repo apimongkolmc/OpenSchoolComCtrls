@@ -1,17 +1,18 @@
-# Status: Milestone 1 (foundation)
+# Status: Milestone 2
 
-## Implemented and tested (`npm test`, 9 tests; plus manual CLI end-to-end run on Linux)
-- Config (JSON + env), structured JSON logging, SQLite persistence with versioned migrations
-- Auth: scrypt passwords, RBAC (admin/tutor/technician/student), one-time expiring enrollment tokens, device credentials, audit log, configurable audit retention
-- Encrypted/authenticated TCP channel (X25519 + pinned Ed25519 server identity + AES-256-GCM)
-- Hub (presence, heartbeat timeout, announce, help requests, device list/inventory, permission checks, login throttling) and client (request/response, auto-reconnect with backoff)
-- UDP LAN discovery; manual host/port connection
-- Tutor: local dashboard (responsive, light/dark, keyboard shortcuts, context menu, touch long-press, live presence via SSE, announcements)
-- Student CLI, Technician CLI (real inventory via `node:os`)
-- Portable bundle script; CI on Linux/Windows/macOS
+## Implemented and tested (`npm test`: 17 automated tests; UIs also exercised in headless Chrome against live processes)
+**Foundation:** config, structured logging, SQLite + migrations, scrypt auth, RBAC, one-time enrollment tokens, audit log + retention, encrypted/pinned channel, hub (presence, heartbeats, throttling), auto-reconnect client, UDP discovery, manual host/hostname/IP connect, school-server mode (`tutor serve`), update check with hash-verified download.
 
-## NOT implemented yet (no mock stand-ins exist)
-Screen sharing/thumbnails (tiles say "not yet implemented"), remote control, app/website restrictions, file transfer, quizzes/polls, whiteboard, lessons, attendance, rewards, journals, software inventory, policies, hostname/IPv6 discovery, central school server mode, auto-update, GUIs for Student/Technician, native installers, mobile apps.
+**Tutor** (web dashboard, responsive, light/dark, shortcuts, context menu, touch long-press): classroom grid with live presence, announcements, direct messages, quizzes & polls with grading/tally, lessons, interactive whiteboard (teacher + optional student drawing), attendance, rewards, journal reading, file distribution, receiving student submissions, app restrictions.
 
-## Next milestones
-1. Secure file transfer + materials 2. Screen thumbnails/share with mandatory visible student indicator 3. Quizzes/polls/attendance 4. Student and Technician GUIs 5. Native shells (Tauri/Capacitor) per platform
+**Student** (CLI + local web UI): enroll, auto-reconnect, announcements, lessons, quiz/poll answering, whiteboard participation, journal, rewards, help requests, file receive/submit (integrity-checked), blocked-app enforcement (closes the process and always notifies the student), metrics + hardware + software inventory reporting. UI shows a privacy line stating no screen capture is active.
+
+**Technician** (CLI + local web UI): device list with hardware, software inventory, live load/memory, groups, audit log viewer, remote "close application" (student is notified; audited).
+
+## NOT implemented (no mock stand-ins)
+- Screen thumbnails, screen sharing, remote control/remote assistance (need per-OS capture/input APIs; must ship with mandatory visible indicator and consent flow)
+- Website blocking at OS level (policy is delivered and `isSiteBlocked` exists; no proxy/hosts/extension enforcement yet)
+- IPv6 discovery (sockets are IP-agnostic; broadcast discovery is IPv4), network administration tooling, administrative policy editor beyond classroom restrictions
+- Native packaging (EXE/MSI/DMG/APP/AppImage/DEB/RPM), iOS/iPadOS/Android apps, automatic installation of updates
+- Whiteboard state is in-memory; per-classroom isolation of whiteboard/lesson state is not done (single global state per hub)
+- Software inventory: Linux (dpkg), Windows (registry), macOS (/Applications) only

@@ -16,8 +16,8 @@ npm run tutor -- create-user tech 'a-strong-password' technician
 npm run tutor -- token "Room 1"      # one-time token + hub fingerprint
 npm run tutor -- start               # prints dashboard URL (loopback, token-protected)
 npm run student -- enroll --host <tutor-ip> --token <T> --fingerprint <FP>
-npm run student -- run
-OSCC_PASSWORD=... npm run technician -- devices --fingerprint <FP> --user tech
+npm run student -- run               # prints local student UI URL
+OSCC_PASSWORD=... npm run technician -- ui --fingerprint <FP> --user tech   # or: devices | software | group | audit | close-app
 ```
 Data lives in `~/.openschoolcomctrls` (override: `OSCC_DATA_DIR`). Config keys can be overridden with `OSCC_<KEY>` env vars.
 

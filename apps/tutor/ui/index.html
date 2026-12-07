@@ -8,26 +8,32 @@
 :root{--bg:#f4f6fb;--panel:#fff;--text:#14213d;--muted:#5b6784;--accent:#2b6cb0;--ok:#2f855a;--off:#a0aec0;--warn:#c05621;--border:#dde3ee;font-size:clamp(16px,1.1vw + 12px,18px)}
 [data-theme=dark]{--bg:#0f1524;--panel:#182036;--text:#e8ecf7;--muted:#9aa6c4;--accent:#63a4ff;--ok:#48bb78;--off:#5b6784;--warn:#ed8936;--border:#2a3454}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
-header{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;padding:.75rem 1rem;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0}
+header{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;padding:.6rem 1rem;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
 .logo{width:2rem;height:2rem;border-radius:.5rem;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700}
-h1{font-size:1.1rem;margin:0;flex:1 1 12rem}h1 small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
-button,input{font:inherit;color:inherit}
+h1{font-size:1.05rem;margin:0;flex:1 1 12rem}h1 small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}h2{font-size:1rem;margin:.2rem 0 .6rem}
+button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:2.75rem;min-width:2.75rem;padding:.4rem .9rem;border:1px solid var(--border);border-radius:.6rem;background:var(--panel);cursor:pointer}
-button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button:focus-visible,input:focus-visible,.tile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-input{min-height:2.75rem;padding:.4rem .7rem;border:1px solid var(--border);border-radius:.6rem;background:var(--bg)}
-main{padding:1rem;max-width:90rem;margin:auto}
+button.primary,button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select,textarea{min-height:2.75rem;padding:.4rem .7rem;border:1px solid var(--border);border-radius:.6rem;background:var(--bg);max-width:100%}
+textarea{width:100%;min-height:8rem}
+nav{display:flex;gap:.4rem;overflow-x:auto;padding:.5rem 1rem;background:var(--panel);border-bottom:1px solid var(--border)}
+main{padding:1rem;max-width:90rem;margin:auto}.tab{display:none}.tab.on{display:block}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:.8rem;padding:1rem;margin-bottom:1rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.4rem 0}
 .stats{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;color:var(--muted)}
 .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}
 .tile{background:var(--panel);border:1px solid var(--border);border-radius:.8rem;overflow:hidden;cursor:context-menu}
 .thumb{aspect-ratio:16/9;display:grid;place-items:center;background:var(--bg);color:var(--muted);font-size:.75rem;text-align:center;padding:.5rem}
 .meta{padding:.6rem .8rem}.name{font-weight:600}.sub{color:var(--muted);font-size:.8rem}
-.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;background:var(--off)}.online .dot{background:var(--ok)}.help .dot{background:var(--warn)}
-.tile.help{border-color:var(--warn)}
+.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;background:var(--off)}.online .dot{background:var(--ok)}.tile.help{border-color:var(--warn)}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--border);padding:.4rem;text-align:left;font-size:.9rem}
 #menu{position:fixed;display:none;background:var(--panel);border:1px solid var(--border);border-radius:.6rem;padding:.3rem;box-shadow:0 8px 24px #0004;z-index:9}
 #menu button{display:block;width:100%;text-align:left;border:0}
+canvas{width:100%;max-width:60rem;aspect-ratio:16/9;background:#fff;border:1px solid var(--border);border-radius:.6rem;touch-action:none}
 dialog{border:1px solid var(--border);border-radius:.8rem;background:var(--panel);color:var(--text);max-width:min(32rem,92vw)}
-pre{white-space:pre-wrap;font-size:.8rem}#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:.6rem 1rem;border-radius:.6rem;display:none}
-.empty{color:var(--muted);padding:2rem;text-align:center}
+pre{white-space:pre-wrap;font-size:.8rem}#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:.6rem 1rem;border-radius:.6rem;display:none;z-index:20}
+.muted{color:var(--muted)}.bar{background:var(--accent);height:.8rem;border-radius:.4rem}
 </style>
 </head>
 <body>
@@ -36,64 +42,140 @@ pre{white-space:pre-wrap;font-size:.8rem}#toast{position:fixed;bottom:1rem;left:
   <h1>OpenSchoolComCtrls Tutor<small id="room">Connecting…</small></h1>
   <input id="search" type="search" placeholder="Filter students ( / )" aria-label="Filter students">
   <button id="announce" class="primary" title="Shortcut: A">Announce</button>
-  <button id="theme" title="Shortcut: T" aria-label="Toggle theme">Theme</button>
+  <button id="theme" title="Shortcut: T">Theme</button>
 </header>
+<nav id="tabs" role="tablist"></nav>
 <main>
-  <div class="stats"><span id="count">0 students</span><span id="live" aria-live="polite">Live updates: connecting</span></div>
-  <div class="grid" id="grid" role="list"></div>
-  <p class="empty" id="empty" hidden>No students enrolled yet. Create an enrollment token with <code>npm run tutor -- token</code>.</p>
+<section class="tab on" id="t-class"><div class="stats"><span id="count"></span><span id="live" aria-live="polite">Live updates: connecting</span></div>
+  <div class="grid" id="grid" role="list"></div><p class="muted" id="empty" hidden>No students enrolled yet. Run <code>npm run tutor -- token</code> to create an enrollment token.</p></section>
+
+<section class="tab" id="t-quiz"><div class="card"><h2>New quiz / poll</h2>
+  <div class="row"><input id="qtitle" placeholder="Title"><select id="qkind"><option value="quiz">Quiz (graded)</option><option value="poll">Poll</option></select></div>
+  <p class="muted">One question per line: <code>Question ; option A ; option B* ; option C</code> — put <code>*</code> after the correct option (quizzes).</p>
+  <textarea id="qtext" placeholder="2+2? ; 3 ; 4* ; 5"></textarea>
+  <div class="row"><button class="primary" id="qstart">Send to students</button><button id="qresults">Refresh results</button><button id="qclose">Close</button></div></div>
+  <div class="card"><h2>Results <span class="muted" id="qinfo"></span></h2><div id="qres" class="muted">No quiz started.</div></div></section>
+
+<section class="tab" id="t-lesson"><div class="card"><h2>Lessons</h2>
+  <div class="row"><input id="ltitle" placeholder="Lesson title"></div><textarea id="lbody" placeholder="Lesson content / instructions shown to students"></textarea>
+  <div class="row"><button id="lsave" class="primary">Save lesson</button></div></div>
+  <div class="card"><h2>Saved</h2><div id="llist"></div></div></section>
+
+<section class="tab" id="t-board"><div class="card"><h2>Interactive whiteboard</h2>
+  <div class="row"><label><input type="checkbox" id="wbdraw"> Students can draw</label><button id="wbopen" class="primary">Open for class</button><button id="wbclear">Clear</button><button id="wbclose">Close</button><input type="color" id="wbcolor" value="#1a365d" aria-label="Pen colour"></div>
+  <canvas id="wb" width="1280" height="720"></canvas></div></section>
+
+<section class="tab" id="t-att"><div class="card"><h2>Attendance (today)</h2><button id="attref">Refresh</button><div id="attres"></div></div></section>
+<section class="tab" id="t-rew"><div class="card"><h2>Rewards</h2><button id="rewref">Refresh</button><div id="rewres"></div></div></section>
+<section class="tab" id="t-jour"><div class="card"><h2>Student journals</h2><div class="row"><select id="jsel"></select><button id="jref">Load</button></div><div id="jres"></div></div></section>
+
+<section class="tab" id="t-files"><div class="card"><h2>Send file to class</h2><div class="row"><input type="file" id="file"><button id="fsend" class="primary">Send</button></div>
+  <p class="muted">Files are encrypted in transit and integrity-checked. Maximum 50 MB.</p></div>
+  <div class="card"><h2>Received submissions</h2><div id="subs" class="muted">Nothing yet. Files land in your tutor data folder under <code>submissions/</code>.</div></div></section>
+
+<section class="tab" id="t-pol"><div class="card"><h2>Restrictions</h2>
+  <p class="muted">Blocked apps are closed on student devices (the student is notified). Website blocking is delivered to students but <b>not yet enforced at OS level</b>.</p>
+  <label>Blocked applications (one per line)<textarea id="papps"></textarea></label>
+  <label>Blocked websites (one per line)<textarea id="psites"></textarea></label>
+  <div class="row"><button id="psave" class="primary">Apply to all students</button></div></div></section>
 </main>
 <div id="menu" role="menu"></div><div id="toast" role="status"></div>
-<dialog id="dlg"><form method="dialog"><p><label>Message to all students in this class<br><input id="msg" style="width:100%" maxlength="2000"></label></p>
+<dialog id="dlg"><form method="dialog"><p><label id="dlgLabel">Message<br><input id="msg" style="width:100%" maxlength="2000"></label></p>
 <p><button value="cancel">Cancel</button> <button id="send" class="primary" value="ok">Send</button></p></form></dialog>
 <dialog id="detail"><pre id="detailText"></pre><form method="dialog"><button>Close</button></form></dialog>
 <script>
 const token=new URLSearchParams(location.search).get('token')||'';
-const H={'x-oscc-token':token};const $=id=>document.getElementById(id);
-const students=new Map();const helping=new Set();
+const $=id=>document.getElementById(id);
+const students=new Map(),helping=new Set();let quizId=null,dlgAction=null;
 const root=document.documentElement;root.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const toggleTheme=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';localStorage.theme=root.dataset.theme};
-const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3000)};
-const api=(p,o={})=>fetch('/api/'+p,{...o,headers:{...H,'content-type':'application/json'}}).then(r=>r.json());
-function render(){
-  const q=$('search').value.toLowerCase();const g=$('grid');g.textContent='';
-  const list=[...students.values()].filter(s=>s.name.toLowerCase().includes(q));
-  $('count').textContent=`${[...students.values()].filter(s=>s.online).length} online / ${students.size} enrolled`;
-  $('empty').hidden=students.size>0;
-  for(const s of list){
-    const t=document.createElement('div');t.className='tile'+(s.online?' online':'')+(helping.has(s.id)?' help':'');t.tabIndex=0;t.setAttribute('role','listitem');
-    const th=document.createElement('div');th.className='thumb';th.textContent=s.online?'Screen thumbnails: not yet implemented':'Offline';
-    const m=document.createElement('div');m.className='meta';
-    const n=document.createElement('div');n.className='name';const d=document.createElement('span');d.className='dot';n.append(d,s.name+(helping.has(s.id)?' — needs help':''));
-    const sub=document.createElement('div');sub.className='sub';sub.textContent=[s.classroom,s.inventory&&s.inventory.platform,s.online?'online':'offline'].filter(Boolean).join(' · ');
-    m.append(n,sub);t.append(th,m);
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',3500)};
+const rpc=(t,d={})=>fetch('/api/rpc',{method:'POST',headers:{'x-oscc-token':token},body:JSON.stringify({t,...d})}).then(r=>r.json());
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
+const table=(heads,rows)=>{const t=el('table'),h=el('tr');heads.forEach(x=>h.append(el('th',x)));t.append(h);rows.forEach(r=>{const tr=el('tr');r.forEach(c=>tr.append(c instanceof Node?c:el('td',String(c??''))));t.append(tr)});return t};
+const fill=(id,...n)=>{const e=$(id);e.textContent='';e.append(...n)};
+const ok=r=>r&&r.t==='ok'?true:(toast('Failed: '+((r&&r.error)||'unknown')),false);
+
+// tabs
+const TABS=[['class','Class'],['quiz','Quiz & Polls'],['lesson','Lessons'],['board','Whiteboard'],['att','Attendance'],['rew','Rewards'],['jour','Journals'],['files','Files'],['pol','Restrictions']];
+TABS.forEach(([id,l],i)=>{const b=el('button',l);b.setAttribute('role','tab');b.onclick=()=>show(id);b.dataset.tab=id;$('tabs').append(b)});
+function show(id){document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+id));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+  if(id==='att')loadAtt();if(id==='rew')loadRew();if(id==='lesson')loadLessons();if(id==='jour')fillJ();if(id==='pol')loadPolicy();if(id==='board')redraw()}
+show('class');
+
+// class grid
+function render(){const q=$('search').value.toLowerCase(),g=$('grid');g.textContent='';
+  const all=[...students.values()];$('count').textContent=`${all.filter(s=>s.online).length} online / ${all.length} enrolled`;$('empty').hidden=all.length>0;
+  for(const s of all.filter(s=>s.name.toLowerCase().includes(q))){
+    const t=el('div','','tile'+(s.online?' online':'')+(helping.has(s.id)?' help':''));t.tabIndex=0;t.setAttribute('role','listitem');
+    const m=el('div','','meta'),n=el('div','','name');n.append(el('span','','dot'),document.createTextNode(s.name+(helping.has(s.id)?' — needs help':'')));
+    m.append(n,el('div',[s.classroom,s.inventory&&s.inventory.platform,s.online?'online':'offline'].filter(Boolean).join(' · '),'sub'));
+    t.append(el('div',s.online?'Screen thumbnails: not yet implemented':'Offline','thumb'),m);
     t.oncontextmenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,s)};
     t.onkeydown=e=>{if(e.key==='Enter')showDetail(s);if(e.key==='ContextMenu'){const r=t.getBoundingClientRect();menu(r.left,r.bottom,s)}};
-    let lp;t.ontouchstart=e=>{const p=e.touches[0];lp=setTimeout(()=>menu(p.clientX,p.clientY,s),600)};t.ontouchend=()=>clearTimeout(lp);
-    g.append(t);
-  }
-}
+    let lp;t.ontouchstart=e=>{const p=e.touches[0];lp=setTimeout(()=>menu(p.clientX,p.clientY,s),600)};t.ontouchend=()=>clearTimeout(lp);g.append(t)}}
 function menu(x,y,s){const m=$('menu');m.textContent='';
-  for(const [label,fn] of [['Details',()=>showDetail(s)],['Copy device ID',()=>navigator.clipboard&&navigator.clipboard.writeText(s.id)],['Clear help flag',()=>{helping.delete(s.id);render()}]]){
-    const b=document.createElement('button');b.textContent=label;b.onclick=()=>{m.style.display='none';fn()};m.append(b)}
-  m.style.left=Math.min(x,innerWidth-200)+'px';m.style.top=Math.min(y,innerHeight-150)+'px';m.style.display='block'}
-function showDetail(s){$('detailText').textContent=JSON.stringify(s,null,2);$('detail').showModal()}
+  for(const [l,f] of [['Details',()=>showDetail(s)],['Send message…',()=>ask('Message to '+s.name,async v=>ok(await rpc('msg.direct',{to:s.id,text:v}))&&toast('Sent'))],
+    ['Give reward…',()=>ask('Points for '+s.name+' (e.g. 5 or -2), then reason after a space',async v=>{const [p,...r]=v.split(' ');ok(await rpc('reward.give',{to:s.id,points:Number(p),reason:r.join(' ')}))&&toast('Reward given')})],
+    ['Copy device ID',()=>navigator.clipboard&&navigator.clipboard.writeText(s.id)],['Clear help flag',()=>{helping.delete(s.id);render()}]]){
+    const b=el('button',l);b.onclick=()=>{m.style.display='none';f()};m.append(b)}
+  m.style.left=Math.min(x,innerWidth-220)+'px';m.style.top=Math.min(y,innerHeight-230)+'px';m.style.display='block'}
 addEventListener('click',()=>$('menu').style.display='none');
+const showDetail=s=>{$('detailText').textContent=JSON.stringify(s,null,2);$('detail').showModal()};
+function ask(label,fn){$('dlgLabel').firstChild.textContent=label;$('msg').value='';dlgAction=fn;$('dlg').showModal();$('msg').focus()}
+$('send').onclick=()=>{const v=$('msg').value.trim();if(v&&dlgAction)dlgAction(v)};
+$('announce').onclick=()=>ask('Message to all students',async v=>{const r=await rpc('announce',{text:v});ok(r)&&toast(`Delivered to ${r.delivered} student(s)`)});
 $('theme').onclick=toggleTheme;$('search').oninput=render;
-$('announce').onclick=()=>{$('msg').value='';$('dlg').showModal();$('msg').focus()};
-$('send').onclick=async()=>{const text=$('msg').value.trim();if(!text)return;const r=await api('announce',{method:'POST',body:JSON.stringify({text})});toast(r.t==='ok'?`Delivered to ${r.delivered} student(s)`:'Failed: '+(r.error||'unknown'))};
-addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;
-  if(e.key==='/'){e.preventDefault();$('search').focus()}else if(e.key==='t')toggleTheme();else if(e.key==='a')$('announce').click()});
-async function load(){
-  const info=await api('info');if(info.error){$('room').textContent='Unauthorized: open the URL printed by the tutor';return}
-  $('room').textContent=`${info.name} · ${info.classroom}`;
-  const l=await api('students');students.clear();for(const s of l)students.set(s.id,s);render();
-}
+
+// quiz
+$('qstart').onclick=async()=>{const questions=$('qtext').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(';').map(x=>x.trim());let correct;const options=p.slice(1).map((o,i)=>{if(o.endsWith('*')){correct=i;return o.slice(0,-1).trim()}return o});return{text:p[0],options,correct}});
+  const r=await rpc('quiz.start',{quiz:{title:$('qtitle').value||'Untitled',kind:$('qkind').value,questions}});if(ok(r)){quizId=r.quizId;toast(`Sent to ${r.delivered} student(s)`);loadResults()}};
+async function loadResults(){if(!quizId)return;const r=await rpc('quiz.results',{quizId});if(r.t!=='quiz.results')return;
+  $('qinfo').textContent=`${r.quiz.title} — ${r.responses.length} response(s)${r.quiz.closed?' (closed)':''}`;
+  const out=[];r.quiz.questions.forEach((q,i)=>{out.push(el('h3',q.text));const max=Math.max(1,...r.tally[i]);q.options.forEach((o,j)=>{const row=el('div','','row');row.append(el('span',o+(q.correct===j?' ✓':''))); const b=el('div','','bar');b.style.width=(r.tally[i][j]/max*10)+'rem';row.append(b,el('span',String(r.tally[i][j])));out.push(row)})});
+  if(r.quiz.kind==='quiz')out.push(table(['Student','Score'],r.responses.map(x=>[x.name,x.score===undefined?'':x.score+' / '+r.quiz.questions.length])));fill('qres',...out)}
+$('qresults').onclick=loadResults;$('qclose').onclick=async()=>{if(quizId&&ok(await rpc('quiz.close',{quizId})))loadResults()};
+
+// lessons
+async function loadLessons(){const r=await rpc('lesson.list');fill('llist',...(r.lessons||[]).map(l=>{const row=el('div','','row');const b=el('button','Start for class');b.onclick=async()=>{const s=await rpc('lesson.start',{lessonId:l.id});ok(s)&&toast(`Started for ${s.delivered}`)};row.append(el('b',l.title),b);return row}))}
+$('lsave').onclick=async()=>{ok(await rpc('lesson.save',{title:$('ltitle').value||'Untitled',body:$('lbody').value}))&&(toast('Saved'),loadLessons())};
+
+// whiteboard
+const cv=$('wb'),cx=cv.getContext('2d');let strokes=[];
+function paint(s){cx.strokeStyle=s.color;cx.lineWidth=s.width*2;cx.lineCap='round';cx.beginPath();s.points.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));if(s.points.length===1)cx.lineTo(s.points[0][0]+.1,s.points[0][1]);cx.stroke()}
+function redraw(){cx.clearRect(0,0,cv.width,cv.height);strokes.forEach(paint)}
+let cur=null;const pos=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*cv.width),Math.round((e.clientY-r.top)/r.height*cv.height)]};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);cur={points:[pos(e)],color:$('wbcolor').value,width:3}};
+cv.onpointermove=e=>{if(!cur)return;cur.points.push(pos(e));redraw();paint(cur)};
+cv.onpointerup=async()=>{if(!cur)return;let p=cur.points;while(p.length>500)p=p.filter((_,i)=>i%2===0);const s={...cur,points:p};cur=null;strokes.push(s);redraw();ok(await rpc('wb.stroke',{stroke:s}))};
+$('wbopen').onclick=async()=>{strokes=[];redraw();ok(await rpc('wb.open',{studentsCanDraw:$('wbdraw').checked}))};
+$('wbclear').onclick=async()=>{strokes=[];redraw();await rpc('wb.clear')};$('wbclose').onclick=()=>rpc('wb.close');
+
+// attendance / rewards / journals / files / policy
+async function loadAtt(){const r=await rpc('attendance.list');if(r.t!=='attendance.result')return;
+  fill('attres',el('p',r.date,'muted'),table(['Present','First seen','Last seen'],r.present.map(p=>[p.name,new Date(p.first_seen).toLocaleTimeString(),new Date(p.last_seen).toLocaleTimeString()])),el('h3','Absent'),table(['Student'],r.absent.map(a=>[a.name])))}
+$('attref').onclick=loadAtt;
+async function loadRew(){const r=await rpc('reward.list');if(r.totals)fill('rewres',table(['Student','Points'],r.totals.map(x=>[x.name,x.total])))}$('rewref').onclick=loadRew;
+function fillJ(){const s=$('jsel');s.textContent='';const a=el('option','All students');a.value='';s.append(a);students.forEach(x=>{const o=el('option',x.name);o.value=x.id;s.append(o)})}
+$('jref').onclick=async()=>{const r=await rpc('journal.read',{studentId:$('jsel').value});if(r.entries)fill('jres',table(['Student','When','Entry'],r.entries.map(e=>[e.name,new Date(e.ts).toLocaleString(),e.text])))};
+$('fsend').onclick=async()=>{const f=$('file').files[0];if(!f)return toast('Choose a file');if(f.size>50*1024*1024)return toast('File too large');
+  const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',headers:{'x-oscc-token':token},body:f}).then(r=>r.json());toast(r.error?'Failed: '+r.error:`Sent to ${r.delivered} student(s)`)};
+async function loadPolicy(){const r=await rpc('policy.get');if(r.t==='policy.result'){$('papps').value=r.blockedApps.join('\n');$('psites').value=r.blockedSites.join('\n')}}
+$('psave').onclick=async()=>{const l=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);const r=await rpc('policy.set',{blockedApps:l('papps'),blockedSites:l('psites')});ok(r)&&toast(`Applied to ${r.delivered} student(s)`)};
+
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;
+  if(e.key==='/'){e.preventDefault();show('class');$('search').focus()}else if(e.key==='t')toggleTheme();else if(e.key==='a')$('announce').click()});
+async function load(){const info=await fetch('/api/info',{headers:{'x-oscc-token':token}}).then(r=>r.json());if(info.error){$('room').textContent='Unauthorized: open the URL printed by the tutor';return}
+  $('room').textContent=`${info.name} · ${info.classroom}`;const l=await fetch('/api/students',{headers:{'x-oscc-token':token}}).then(r=>r.json());students.clear();l.forEach(s=>students.set(s.id,s));render()}
 load();
 const es=new EventSource('/api/events?token='+encodeURIComponent(token));
 es.onopen=()=>$('live').textContent='Live updates: on';es.onerror=()=>$('live').textContent='Live updates: reconnecting';
 es.addEventListener('presence',e=>{const d=JSON.parse(e.data);students.set(d.id,{...students.get(d.id),...d});render()});
-es.addEventListener('help',e=>{const d=JSON.parse(e.data);const id=d.from||d.id;helping.add(id);toast((d.name||'A student')+' requests help'+(d.note?': '+d.note:''));render()});
+es.addEventListener('file',e=>{const d=JSON.parse(e.data);toast('Submission received: '+d.name);const s=$('subs');if(s.classList.contains('muted')){s.textContent='';s.classList.remove('muted')}s.append(el('div',d.path))});
+es.addEventListener('hub',e=>{const m=JSON.parse(e.data);
+  if(m.t==='help'){helping.add(m.from);toast((m.name||'A student')+' requests help'+(m.note?': '+m.note:''));render()}
+  else if(m.t==='quiz.response')loadResults();
+  else if(m.t==='wb.stroke'){strokes.push(m.stroke);paint(m.stroke)}});
 </script>
 </body>
 </html>

@@ -8,7 +8,7 @@
   "engines": { "node": ">=22.18" },
   "workspaces": ["packages/*", "apps/*"],
   "scripts": {
-    "test": "node --test --no-warnings packages/core/test/*.test.ts apps/tutor/test/*.test.ts",
+    "test": "node --test --no-warnings --test-timeout=30000 packages/core/test/*.test.ts apps/*/test/*.test.ts",
     "tutor": "node --no-warnings apps/tutor/src/main.ts",
     "student": "node --no-warnings apps/student/src/main.ts",
     "technician": "node --no-warnings apps/technician/src/main.ts",

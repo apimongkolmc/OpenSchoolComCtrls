@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:net';
 import { can, type AuthService, type Permission, type Principal } from '../auth.ts';
 import type { Logger } from '../logger.ts';
 import { SecureSocket, type Identity } from './secure-channel.ts';
+import { currentLesson, handlers, policyFor, wb, type FeatureCtx } from './features.ts';
 
 export interface DeviceInfo {
   id: string; name: string; role: string; classroom?: string; online: boolean; lastSeen?: string; inventory?: unknown;
@@ -24,6 +25,7 @@ export class Hub extends EventEmitter {
   #sessions = new Set<Session>();
   #sweeper?: NodeJS.Timeout;
   #closed = false;
+  readonly metrics = new Map<string, unknown>();
   private o: HubOptions;
   constructor(o: HubOptions) {
     super();
@@ -71,6 +73,18 @@ export class Hub extends EventEmitter {
     });
   }
 
+  get #ctx(): FeatureCtx {
+    return { db: this.o.auth.db, metrics: this.metrics, isOnline: (id) => this.#isOnline(id), broadcast: (f, m) => this.#broadcast(f, m),
+      sendTo: (id, m) => this.#broadcast((q) => q.id === id, m) > 0 };
+  }
+  /** Attendance record + catch-up state for a student who just connected. */
+  #studentJoined(s: Session, p: Principal) {
+    const db = this.o.auth.db, now = new Date().toISOString(), date = now.slice(0, 10);
+    db.run('INSERT INTO attendance (date, device_id, device_name, first_seen, last_seen) VALUES (?,?,?,?,?) ON CONFLICT(date, device_id) DO UPDATE SET last_seen = excluded.last_seen, device_name = excluded.device_name', date, p.id, p.name, now, now);
+    s.sock.send({ t: 'policy', ...policyFor(db, p.classroom) });
+    if (currentLesson) s.sock.send({ t: 'lesson', ...currentLesson });
+    if (wb.open) s.sock.send({ t: 'wb.state', ...wb });
+  }
   #reply(s: Session, req: any, body: object) { if (s.sock.open) s.sock.send({ ...body, ...(req?.id !== undefined ? { id: req.id } : {}) }); }
   #isOnline(id: string) { for (const s of this.#sessions) if (s.principal?.id === id && s.sock.open) return true; return false; }
   #info(p: Principal, online: boolean): DeviceInfo {
@@ -99,15 +113,24 @@ export class Hub extends EventEmitter {
           return this.#reply(s, m, { t: 'error', error: 'login-denied' });
         }
         s.principal = p;
-        this.#reply(s, m, { t: 'login.ok', id: p.id, name: p.name, role: p.role, classroom: p.classroom });
-        if (p.kind === 'device') this.emit('presence', this.#info(p, true));
+        this.#reply(s, m, { t: 'login.ok', userId: p.id, name: p.name, role: p.role, classroom: p.classroom });
+        if (p.kind === 'device') {
+          this.emit('presence', this.#info(p, true));
+          if (p.role === 'student') this.#studentJoined(s, p);
+        }
         return;
       }
       return this.#reply(s, m, { t: 'error', error: 'unauthenticated' });
     }
     const p = s.principal;
     switch (m.t) {
-      case 'hb': return this.#reply(s, m, { t: 'hb.ok' });
+      case 'hb':
+        if (p.kind === 'device' && m.metrics && typeof m.metrics === 'object') this.metrics.set(p.id, { ...m.metrics, ts: Date.now() });
+        return this.#reply(s, m, { t: 'hb.ok' });
+      case 'software':
+        if (p.kind !== 'device') return;
+        auth.db.run('UPDATE devices SET software = ? WHERE id = ?', JSON.stringify(Array.isArray(m.data) ? m.data.slice(0, 5000) : []).slice(0, 400000), p.id);
+        return this.#reply(s, m, { t: 'ok' });
       case 'inventory':
         if (p.kind !== 'device') return;
         auth.db.run('UPDATE devices SET inventory = ? WHERE id = ?', JSON.stringify(m.data ?? {}).slice(0, 65536), p.id);
@@ -130,7 +153,13 @@ export class Hub extends EventEmitter {
         if (!this.#allow(s, perm, m)) return;
         return this.#reply(s, m, { t: 'list.result', devices: this.listDevices(m.scope === 'devices' ? undefined : 'student') });
       }
-      default: return this.#reply(s, m, { t: 'error', error: 'unknown-type' });
+      default: {
+        const h = handlers[m.t];
+        if (!h) return this.#reply(s, m, { t: 'error', error: 'unknown-type' });
+        if (![h.perm].flat().some((q) => can(p.role, q)) && !this.#allow(s, [h.perm].flat()[0]!, m)) return;
+        try { return h.run(this.#ctx, p, m, (b) => this.#reply(s, m, b)); }
+        catch (e) { return this.#reply(s, m, { t: 'error', error: (e as Error).message }); }
+      }
     }
   }
 
@@ -143,8 +172,8 @@ export class Hub extends EventEmitter {
   /** All enrolled devices with live presence. */
   listDevices(role?: string): DeviceInfo[] {
     const rows = this.o.auth.db.all<any>(
-      `SELECT d.id, d.name, d.role, d.inventory, d.last_seen, c.name AS classroom FROM devices d
+      `SELECT d.id, d.name, d.role, d.inventory, d.last_seen, d.grp, c.name AS classroom FROM devices d
        LEFT JOIN classrooms c ON c.id = d.classroom_id ${role ? 'WHERE d.role = ?' : ''} ORDER BY d.name`, ...(role ? [role] : []));
-    return rows.map((r) => ({ id: r.id, name: r.name, role: r.role, classroom: r.classroom ?? undefined, online: this.#isOnline(r.id), lastSeen: r.last_seen ?? undefined, inventory: r.inventory ? JSON.parse(r.inventory) : undefined }));
+    return rows.map((r) => ({ id: r.id, name: r.name, role: r.role, classroom: r.classroom ?? undefined, online: this.#isOnline(r.id), lastSeen: r.last_seen ?? undefined, inventory: r.inventory ? JSON.parse(r.inventory) : undefined, group: r.grp ?? undefined, metrics: this.metrics.get(r.id) }));
   }
 }

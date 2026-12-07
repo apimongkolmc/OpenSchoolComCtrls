@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenSchoolComCtrls Student</title>
+<style>
+:root{--bg:#f4f6fb;--panel:#fff;--text:#14213d;--muted:#5b6784;--accent:#2b6cb0;--ok:#2f855a;--warn:#c05621;--border:#dde3ee;font-size:clamp(16px,1.1vw + 12px,19px)}
+[data-theme=dark]{--bg:#0f1524;--panel:#182036;--text:#e8ecf7;--muted:#9aa6c4;--accent:#63a4ff;--ok:#48bb78;--warn:#ed8936;--border:#2a3454}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;padding:.6rem 1rem;background:var(--panel);border-bottom:1px solid var(--border)}
+.logo{width:2rem;height:2rem;border-radius:.5rem;background:var(--ok);display:grid;place-items:center;color:#fff;font-weight:700}h1{font-size:1.05rem;margin:0;flex:1}h2{font-size:1rem;margin:0 0 .5rem}
+button,input,textarea{font:inherit;color:inherit}button{min-height:2.75rem;min-width:2.75rem;padding:.4rem .9rem;border:1px solid var(--border);border-radius:.6rem;background:var(--panel);cursor:pointer}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.warn{background:var(--warn);color:#fff;border-color:var(--warn)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,textarea{min-height:2.75rem;padding:.4rem .7rem;border:1px solid var(--border);border-radius:.6rem;background:var(--bg);width:100%}
+main{display:grid;gap:1rem;padding:1rem;max-width:80rem;margin:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:.8rem;padding:1rem}.muted{color:var(--muted);font-size:.85rem}.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.4rem 0}
+.status{padding:.5rem 1rem;font-size:.85rem;background:var(--bg);border-bottom:1px solid var(--border)}.item{border-bottom:1px solid var(--border);padding:.4rem 0}
+canvas{width:100%;aspect-ratio:16/9;background:#fff;border:1px solid var(--border);border-radius:.6rem;touch-action:none}.notice{border-left:4px solid var(--accent);padding:.3rem .6rem;margin:.3rem 0}
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:.6rem 1rem;border-radius:.6rem;display:none}
+</style></head><body>
+<header><div class="logo" aria-hidden="true">S</div><h1>OpenSchoolComCtrls Student<br><span class="muted" id="who"></span></h1><button class="warn" id="help">Ask for help</button><button id="theme">Theme</button></header>
+<div class="status" id="status" role="status" aria-live="polite">Connecting…</div>
+<main>
+<section class="card"><h2>Notices</h2><div id="notices" class="muted">Nothing yet.</div></section>
+<section class="card"><h2>Announcements</h2><div id="ann" class="muted">None yet.</div></section>
+<section class="card"><h2>Lesson</h2><div id="lesson" class="muted">No lesson is active.</div></section>
+<section class="card"><h2>Quiz / poll</h2><div id="quiz" class="muted">None active.</div></section>
+<section class="card"><h2>Whiteboard</h2><div id="wbstate" class="muted">Closed.</div><canvas id="wb" width="1280" height="720"></canvas></section>
+<section class="card"><h2>My journal</h2><textarea id="jtext" placeholder="What did you learn today?"></textarea><div class="row"><button class="primary" id="jadd">Save entry</button></div><div id="jlist"></div></section>
+<section class="card"><h2>My rewards: <span id="total">0</span> points</h2><div id="rew" class="muted"></div></section>
+<section class="card"><h2>Files</h2><div class="row"><input type="file" id="file"><button id="fsend" class="primary">Submit to teacher</button></div><div id="files" class="muted">No files received.</div></section>
+</main><div id="toast" role="status"></div>
+<script>
+const token=new URLSearchParams(location.search).get('token')||'',$=id=>document.getElementById(id),H={'x-oscc-token':token};
+const rpc=(t,d={})=>fetch('/api/rpc',{method:'POST',headers:H,body:JSON.stringify({t,...d})}).then(r=>r.json());
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+const fill=(id,...n)=>{const e=$(id);e.textContent='';e.classList.remove('muted');e.append(...n)};
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',3500)};
+const root=document.documentElement;root.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+$('theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';localStorage.theme=root.dataset.theme};
+$('help').onclick=async()=>{const note=prompt('What do you need help with? (optional)')??null;if(note===null)return;toast((await rpc('help',{note})).t==='ok'?'Your teacher has been notified':'Could not send request')};
+const cv=$('wb'),cx=cv.getContext('2d');let canDraw=false,open=false,cur=null;
+function paint(s){cx.strokeStyle=s.color;cx.lineWidth=s.width*2;cx.lineCap='round';cx.beginPath();s.points.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));if(s.points.length===1)cx.lineTo(s.points[0][0]+.1,s.points[0][1]);cx.stroke()}
+const pos=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*cv.width),Math.round((e.clientY-r.top)/r.height*cv.height)]};
+cv.onpointerdown=e=>{if(!open||!canDraw)return;cv.setPointerCapture(e.pointerId);cur={points:[pos(e)],color:'#c05621',width:3}};
+cv.onpointermove=e=>{if(!cur)return;cur.points.push(pos(e));paint({...cur,points:cur.points.slice(-2)})};
+cv.onpointerup=async()=>{if(!cur)return;let p=cur.points;while(p.length>500)p=p.filter((_,i)=>i%2===0);const s={...cur,points:p};cur=null;const r=await rpc('wb.stroke',{stroke:s});if(r.t!=='ok')toast('Whiteboard: '+r.error)};
+let answered=new Set();
+function renderQuiz(q){if(!q)return;const box=el('div');box.append(el('b',q.title+' ('+q.kind+')'));const sel=[];
+  q.questions.forEach((qq,i)=>{const f=el('fieldset');f.append(el('legend',qq.text));qq.options.forEach((o,j)=>{const l=el('label');const r=document.createElement('input');r.type='radio';r.name='q'+i;r.style.width='auto';r.style.minHeight='auto';r.onchange=()=>sel[i]=j;l.append(r,document.createTextNode(' '+o));f.append(l,el('br'))});box.append(f)});
+  const b=el('button','Submit answers','primary');b.disabled=answered.has(q.id);b.onclick=async()=>{if(sel.length!==q.questions.length||sel.includes(undefined))return toast('Answer every question');const r=await rpc('quiz.answer',{quizId:q.id,answers:sel});if(r.t==='ok'){answered.add(q.id);b.disabled=true;toast('Submitted')}else toast('Failed: '+r.error)};box.append(b);fill('quiz',box)}
+let lastQuiz=null;
+async function refresh(){const s=await fetch('/api/state',{headers:H}).then(r=>r.json());
+  if(s.notices.length)fill('notices',...s.notices.slice(0,8).map(n=>el('div',n.text,'notice')));
+  if(s.announcements.length)fill('ann',...s.announcements.slice(0,10).map(a=>{const d=el('div','','item');d.append(el('b',a.from+(a.direct?' (to you)':'')+': '),document.createTextNode(a.text));return d}));
+  if(s.lesson)fill('lesson',el('b',s.lesson.title),el('div',s.lesson.body));
+  if(s.quiz&&s.quiz.id!==lastQuiz){lastQuiz=s.quiz.id;renderQuiz(s.quiz)}
+  open=s.whiteboard.open;canDraw=s.whiteboard.studentsCanDraw;$('wbstate').textContent=open?(canDraw?'Open — you can draw':'Open — view only'):'Closed.';
+  cx.clearRect(0,0,cv.width,cv.height);if(open)s.whiteboard.strokes.forEach(paint);
+  if(s.files.length)fill('files',...s.files.map(f=>el('div',f.name+'  →  '+f.path,'item')));
+  const r=await rpc('reward.list');if(r.t==='reward.result'){$('total').textContent=r.total;if(r.entries.length)fill('rew',...r.entries.slice(0,10).map(e=>el('div',(e.points>=0?'+':'')+e.points+' '+(e.reason||''),'item')))}}
+async function journal(){const r=await rpc('journal.list');if(r.entries)fill('jlist',...r.entries.map(e=>{const d=el('div','','item');d.append(el('div',new Date(e.ts).toLocaleString(),'muted'),el('div',e.text));return d}))}
+$('jadd').onclick=async()=>{const t=$('jtext').value.trim();if(!t)return;if((await rpc('journal.add',{text:t})).t==='ok'){$('jtext').value='';journal()}};
+$('fsend').onclick=async()=>{const f=$('file').files[0];if(!f)return toast('Choose a file');const r=await fetch('/api/submit?name='+encodeURIComponent(f.name),{method:'POST',headers:H,body:f}).then(r=>r.json());toast(r.error?'Failed: '+r.error:'Submitted to '+r.delivered+' teacher(s)')};
+(async()=>{const i=await fetch('/api/info',{headers:H}).then(r=>r.json());if(i.error){$('status').textContent='Unauthorized: open the URL printed by the student app';return}
+  $('who').textContent=i.name;const upd=i=>$('status').textContent=(i.state==='online'?'Connected to teacher ('+i.hub+')':'Not connected — retrying…')+' · Privacy: '+i.monitoring;
+  upd(i);refresh();journal();
+  const es=new EventSource('/api/events?token='+encodeURIComponent(token));es.addEventListener('state',()=>{refresh()});
+  setInterval(async()=>upd(await fetch('/api/info',{headers:H}).then(r=>r.json())),5000);
+  es.addEventListener('hub',e=>{const m=JSON.parse(e.data);if(m.t==='announce')toast('Message from '+m.from)})})();
+</script></body></html>

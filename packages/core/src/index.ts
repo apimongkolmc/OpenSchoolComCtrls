@@ -7,3 +7,8 @@ export * from './net/secure-channel.ts';
 export * from './net/discovery.ts';
 export * from './net/hub.ts';
 export * from './net/client.ts';
+export * from './net/features.ts';
+export * from './files.ts';
+export * from './update.ts';
+export * from './enforce.ts';
+export * from './ui-bridge.ts';
